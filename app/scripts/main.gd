@@ -133,6 +133,14 @@ var _restart_box: RigidBody3D
 var _restart_label: Label3D
 var _rounds_complete := false
 var _smoke_texture: ImageTexture = null
+var _neon_fx: Array = []
+var _neon_lights: Array[OmniLight3D] = []
+var _neon_time := 0.0
+var _arcade_floor_tex: ImageTexture = null
+var _window_mat: StandardMaterial3D = null
+var _window_scroll := 0.0
+var _back_cloud_mat: StandardMaterial3D = null
+var _back_cloud_scroll := 0.0
 
 enum TransitionPhase { SINKING, RISING, SETTLING }
 var _transition_active := false
@@ -163,6 +171,7 @@ func _ready() -> void:
 	_spawn_tower()
 	_build_balls()
 	_build_wall_details()
+	_build_arcade_room()
 	_build_labels()
 	_build_sound_pool()
 	_build_music()
@@ -175,12 +184,20 @@ func _apply_floor_texture() -> void:
 	var mat := floor_mesh.get_surface_override_material(0) as StandardMaterial3D
 	if mat == null:
 		return
-	var tex := _make_floor_texture()
+	var tex := _make_arcade_floor_texture()
+	_arcade_floor_tex = tex
 	mat.albedo_texture = tex
 	mat.albedo_color = Color(1.0, 1.0, 1.0)
-	mat.uv1_scale = Vector3(4, 4, 1)
-	mat.metallic = 0.0
-	mat.roughness = 0.35
+	mat.uv1_scale = Vector3(8, 8, 1)
+	mat.metallic = 0.05
+	mat.roughness = 0.62
+	mat.metallic_specular = 0.15
+	mat.emission_enabled = true
+	mat.emission_texture = tex
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission = Color(1.0, 1.0, 1.0)
+	mat.emission_energy_multiplier = 0.8
+	_register_neon(mat, 0.8, 0.0, 1.2)
 
 
 func _apply_ceiling_texture() -> void:
@@ -192,47 +209,30 @@ func _apply_ceiling_texture() -> void:
 	if tex == null:
 		return
 	mat.albedo_texture = tex
-	mat.albedo_color = Color(1.0, 1.0, 1.0)
+	mat.albedo_color = Color(0.34, 0.3, 0.44, 1)
 	mat.uv1_scale = Vector3(4, 4, 1)
 	mat.metallic = 0.0
 	mat.roughness = 0.95
 
 
-func _make_floor_texture() -> ImageTexture:
-	var s := 512
-	var tiles := 2
-	var tile := s / tiles
+func _make_arcade_floor_texture() -> ImageTexture:
+	var s := 256
+	var cells := 4
+	var cell := s / cells
+	var edge := 2
 	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
-	var base := Color(0.97, 0.95, 0.91)
-	for ty in tiles:
-		for tx in tiles:
-			var ox := tx * tile
-			var oy := ty * tile
-			var tbase := base.lightened(randf() * 0.02)
-			for y in tile:
-				for x in tile:
-					var px := float(x) / float(tile)
-					var py := float(y) / float(tile)
-					var v := sin(px * 14.0 + sin(py * 10.0) * 2.5) * 0.5 + 0.5
-					v += sin(py * 16.0 + cos(px * 7.0) * 2.0) * 0.35
-					v += sin((px + py) * 9.0) * 0.15
-					v /= 1.5
-					var c := tbase
-					if v > 0.65:
-						c = c.darkened(0.45 + (v - 0.65) * 0.8)
-					elif v < 0.30:
-						c = c.lightened(0.04)
-					img.set_pixel(ox + x, oy + y, c)
-	var grout := Color(0.40, 0.38, 0.35)
-	for t in range(1, tiles):
-		var gy := t * tile
+	var dark := Color(0.015, 0.01, 0.035)
+	var cyan := Color(0.05, 0.85, 1.0)
+	var magenta := Color(1.0, 0.08, 0.65)
+	for y in s:
 		for x in s:
-			for dy in range(-1, 2):
-				img.set_pixel(x, gy + dy, grout)
-		var gx := t * tile
-		for y in s:
-			for dx in range(-1, 2):
-				img.set_pixel(gx + dx, y, grout)
+			var gx := x % cell
+			var gy := y % cell
+			var on_line := gx < edge or gy < edge or gx >= cell - edge or gy >= cell - edge
+			var c := dark
+			if on_line:
+				c = cyan if ((x / cell) + (y / cell)) % 2 == 0 else magenta
+			img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
 
 
@@ -931,6 +931,400 @@ func _add_trim_box(parent: Node3D, node_name: String, pos: Vector3, long_dir: Ve
 	parent.add_child(mesh)
 
 
+func _register_neon(mat: StandardMaterial3D, base_energy: float, phase: float, speed: float) -> void:
+	_neon_fx.append({"mat": mat, "base": base_energy, "phase": phase, "speed": speed})
+
+
+func _neon_material(color: Color, energy: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color.darkened(0.45)
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = energy
+	mat.metallic = 0.2
+	mat.roughness = 0.35
+	return mat
+
+
+func _add_arcade_box(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, mat: Material, basis: Basis = Basis()) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	mesh.name = node_name
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.material_override = mat
+	mesh.transform = Transform3D(basis, pos)
+	parent.add_child(mesh)
+	return mesh
+
+
+func _build_arcade_room() -> void:
+	_build_arcade_strips()
+	_build_arcade_window()
+	_build_back_window()
+	_retheme_arcade_stage()
+	_build_arcade_cabinets()
+	_build_arcade_sign()
+	_build_arcade_lights()
+
+
+func _make_cloud_texture() -> ImageTexture:
+	var w := 512
+	var h := 256
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.seed = 20261207
+	noise.frequency = 0.75
+	noise.fractal_octaves = 5
+	noise.fractal_gain = 0.55
+	var detail := FastNoiseLite.new()
+	detail.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	detail.seed = 7331
+	detail.frequency = 2.2
+	detail.fractal_octaves = 3
+	var top_sky := Color(0.12, 0.38, 0.85)
+	var low_sky := Color(0.68, 0.84, 0.99)
+	for y in h:
+		var v := float(y) / float(h)
+		var sky := top_sky.lerp(low_sky, smoothstep(0.0, 1.0, v))
+		for x in w:
+			var ang := (float(x) / float(w)) * TAU
+			var n := noise.get_noise_3d(cos(ang) * 1.1, v * 3.2, sin(ang) * 1.1)
+			n += 0.35 * detail.get_noise_3d(cos(ang) * 2.3, v * 5.0, sin(ang) * 2.3)
+			n = n * 0.6 + 0.5
+			var cover := smoothstep(0.54, 0.74, n)
+			img.set_pixel(x, y, sky.lerp(Color(1.0, 1.0, 1.0), cover))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_arcade_window() -> void:
+	var root: Node3D = $Lab
+	var tex := _make_cloud_texture()
+	_window_mat = StandardMaterial3D.new()
+	_window_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_window_mat.albedo_texture = tex
+	_window_mat.texture_repeat = true
+	_window_mat.uv1_scale = Vector3(1.6, 1.0, 1.0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(10.0, 6.0)
+	var pane := MeshInstance3D.new()
+	pane.name = "SkylightClouds"
+	pane.mesh = quad
+	pane.material_override = _window_mat
+	pane.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 11.67, 0.0))
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(pane)
+	var frame_mat := StandardMaterial3D.new()
+	frame_mat.albedo_color = Color(0.72, 0.75, 0.82)
+	frame_mat.metallic = 0.65
+	frame_mat.roughness = 0.35
+	var y := 11.6
+	_add_arcade_box(root, "WindowFrameN", Vector3(0.0, y, -3.06), Vector3(10.4, 0.1, 0.14), frame_mat)
+	_add_arcade_box(root, "WindowFrameS", Vector3(0.0, y, 3.06), Vector3(10.4, 0.1, 0.14), frame_mat)
+	_add_arcade_box(root, "WindowFrameW", Vector3(-5.06, y, 0.0), Vector3(0.14, 0.1, 6.26), frame_mat)
+	_add_arcade_box(root, "WindowFrameE", Vector3(5.06, y, 0.0), Vector3(0.14, 0.1, 6.26), frame_mat)
+	_add_arcade_box(root, "WindowMullionX", Vector3(0.0, y, 0.0), Vector3(10.0, 0.08, 0.08), frame_mat)
+	_add_arcade_box(root, "WindowMullionZ", Vector3(0.0, y, 0.0), Vector3(0.08, 0.08, 6.0), frame_mat)
+	var fill := OmniLight3D.new()
+	fill.name = "SkylightFill"
+	fill.light_color = Color(0.8, 0.88, 1.0)
+	fill.light_energy = 0.7
+	fill.omni_range = 13.0
+	fill.shadow_enabled = false
+	fill.position = Vector3(0.0, 10.6, 0.0)
+	add_child(fill)
+
+
+func _make_window_sky_texture() -> ImageTexture:
+	var w := 512
+	var h := 256
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var sky_top := Color(0.1, 0.32, 0.78)
+	var sky_low := Color(0.62, 0.78, 0.95)
+	var horizon_col := Color(0.92, 0.9, 0.8)
+	var hill_far := Color(0.36, 0.46, 0.5)
+	var hill_near := Color(0.12, 0.2, 0.17)
+	for x in w:
+		var ang := (float(x) / float(w)) * TAU
+		var horizon_at := 0.7 + 0.018 * sin(ang * 3.0 + 0.7) + 0.01 * sin(ang * 7.0 + 2.0)
+		for y in h:
+			var v := float(y) / float(h)
+			var c: Color
+			if v < horizon_at:
+				var t := clampf(v / horizon_at, 0.0, 1.0)
+				c = sky_top.lerp(sky_low, smoothstep(0.0, 1.0, t))
+				c = c.lerp(horizon_col, smoothstep(0.8, 1.0, t) * 0.8)
+			else:
+				var g := clampf((v - horizon_at) / (1.0 - horizon_at), 0.0, 1.0)
+				c = hill_far.lerp(hill_near, smoothstep(0.0, 1.0, g))
+				c = c.lerp(horizon_col, (1.0 - smoothstep(0.0, 0.12, g)) * 0.55)
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_window_cloud_layer() -> ImageTexture:
+	var w := 512
+	var h := 256
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.seed = 99173
+	noise.frequency = 0.6
+	noise.fractal_octaves = 5
+	noise.fractal_gain = 0.55
+	var detail := FastNoiseLite.new()
+	detail.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	detail.seed = 5150
+	detail.frequency = 1.6
+	detail.fractal_octaves = 3
+	for x in w:
+		var ang := (float(x) / float(w)) * TAU
+		for y in h:
+			var v := float(y) / float(h)
+			var t := clampf(v / 0.7, 0.0, 1.0)
+			var high := 1.0 - smoothstep(0.1, 0.85, t)
+			var n := noise.get_noise_3d(cos(ang) * 1.1, v * 3.4, sin(ang) * 1.1)
+			n += 0.3 * detail.get_noise_3d(cos(ang) * 2.3, v * 5.4, sin(ang) * 2.3)
+			n = n * 0.6 + 0.5
+			var start := 0.52 + 0.24 * (1.0 - high)
+			var cover := smoothstep(start, start + 0.22, n) * high
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, cover))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_back_window() -> void:
+	var root: Node3D = $Lab
+	var panel: MeshInstance3D = $Lab/GlowPanel
+	if panel == null:
+		return
+	panel.position.y = 4.3
+	panel.visible = false
+	var sky_mat := StandardMaterial3D.new()
+	sky_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sky_mat.albedo_texture = _make_window_sky_texture()
+	sky_mat.texture_repeat = true
+	var sky_quad := QuadMesh.new()
+	sky_quad.size = Vector2(4.6, 2.6)
+	var sky := MeshInstance3D.new()
+	sky.name = "BackWindowSky"
+	sky.mesh = sky_quad
+	sky.material_override = sky_mat
+	sky.position = Vector3(0.0, 4.3, -9.06)
+	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(sky)
+	_back_cloud_mat = StandardMaterial3D.new()
+	_back_cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_back_cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_back_cloud_mat.albedo_texture = _make_window_cloud_layer()
+	_back_cloud_mat.texture_repeat = true
+	_back_cloud_mat.uv1_scale = Vector3(1.15, 1.0, 1.0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(4.6, 2.6)
+	var clouds := MeshInstance3D.new()
+	clouds.name = "BackWindowClouds"
+	clouds.mesh = quad
+	clouds.material_override = _back_cloud_mat
+	clouds.position = Vector3(0.0, 4.3, -9.045)
+	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(clouds)
+	var frame_mat := StandardMaterial3D.new()
+	frame_mat.albedo_color = Color(0.6, 0.58, 0.55)
+	frame_mat.metallic = 0.35
+	frame_mat.roughness = 0.5
+	var z := -9.03
+	var y := 4.3
+	var hw := 2.36
+	var hh := 1.36
+	_add_arcade_box(root, "BackWindowFrameTop", Vector3(0.0, y + hh, z), Vector3(4.86, 0.12, 0.08), frame_mat)
+	_add_arcade_box(root, "BackWindowFrameBottom", Vector3(0.0, y - hh, z), Vector3(4.86, 0.12, 0.08), frame_mat)
+	_add_arcade_box(root, "BackWindowFrameLeft", Vector3(-hw, y, z), Vector3(0.12, 2.88, 0.08), frame_mat)
+	_add_arcade_box(root, "BackWindowFrameRight", Vector3(hw, y, z), Vector3(0.12, 2.88, 0.08), frame_mat)
+	_add_arcade_box(root, "BackWindowMullionV", Vector3(0.0, y, z), Vector3(0.07, 2.76, 0.08), frame_mat)
+	_add_arcade_box(root, "BackWindowMullionH", Vector3(0.0, y, z), Vector3(4.72, 0.07, 0.08), frame_mat)
+
+
+func _retheme_arcade_stage() -> void:
+	var pad: MeshInstance3D = $Lab/TowerPad
+	if pad == null:
+		return
+	var mat := pad.get_surface_override_material(0) as StandardMaterial3D
+	if mat != null and _arcade_floor_tex != null:
+		mat.albedo_texture = _arcade_floor_tex
+		mat.albedo_color = Color(0.9, 0.9, 1.0)
+		mat.uv1_scale = Vector3(4, 4, 1)
+		mat.metallic = 0.1
+		mat.roughness = 0.7
+		mat.emission_enabled = true
+		mat.emission_texture = _arcade_floor_tex
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mat.emission = Color(1.0, 1.0, 1.0)
+		mat.emission_energy_multiplier = 0.45
+		_register_neon(mat, 0.45, 0.4, 0.9)
+	pad.scale = Vector3(0.8, 1.0, 0.8)
+	var half := 4.5
+	var cyan := Color(0.1, 0.9, 1.0)
+	var magenta := Color(1.0, 0.12, 0.7)
+	var rims := [
+		[Vector3(0.0, 0.045, -3.4 + half), Vector3(9.2, 0.04, 0.06), magenta],
+		[Vector3(-half, 0.045, -3.4), Vector3(0.06, 0.04, 9.2), cyan],
+		[Vector3(half, 0.045, -3.4), Vector3(0.06, 0.04, 9.2), cyan],
+	]
+	for i in rims.size():
+		var rim_mat := _neon_material(rims[i][2], 2.2)
+		_add_arcade_box($Lab, "StageRim%d" % i, rims[i][0], rims[i][1], rim_mat)
+		_register_neon(rim_mat, 2.2, float(i) * 1.1, 1.4)
+
+
+func _build_arcade_strips() -> void:
+	var root: Node3D = $Lab
+	var cyan := Color(0.1, 0.9, 1.0)
+	var magenta := Color(1.0, 0.12, 0.7)
+	var amber := Color(1.0, 0.62, 0.12)
+	var walls := [
+		{"pos": Vector3(0.0, 0.0, -9.06), "size": Vector3(18.0, 0.1, 0.05)},
+		{"pos": Vector3(0.0, 0.0, 9.06), "size": Vector3(18.0, 0.1, 0.05)},
+		{"pos": Vector3(-9.06, 0.0, 0.0), "size": Vector3(0.05, 0.1, 18.0)},
+		{"pos": Vector3(9.06, 0.0, 0.0), "size": Vector3(0.05, 0.1, 18.0)},
+	]
+	var levels := [3.2, 6.4, 9.6]
+	for w in walls.size():
+		for l in levels.size():
+			var level: float = levels[l]
+			var col: Color = cyan if l == 0 else (magenta if l == 1 else amber)
+			var mat := _neon_material(col, 2.4)
+			var base: Vector3 = walls[w]["pos"]
+			if w == 0 and l == 0:
+				for sx in [-1, 1]:
+					var seg_pos := Vector3(5.78 * float(sx), level, base.z)
+					_add_arcade_box(root, "NeonStripBackLow%d" % ((sx + 1) / 2), seg_pos, Vector3(6.56, 0.1, 0.05), mat)
+			else:
+				var pos := Vector3(base.x, level, base.z)
+				_add_arcade_box(root, "NeonStrip%d_%d" % [w, l], pos, walls[w]["size"], mat)
+			_register_neon(mat, 2.4, float(w) * 0.9 + float(l) * 0.5, 1.5)
+	for i in 4:
+		var ceiling_specs := [
+			[Vector3(0.0, 11.66, -8.2), Vector3(16.0, 0.06, 0.08)],
+			[Vector3(0.0, 11.66, 8.2), Vector3(16.0, 0.06, 0.08)],
+			[Vector3(-8.2, 11.66, 0.0), Vector3(0.08, 0.06, 16.0)],
+			[Vector3(8.2, 11.66, 0.0), Vector3(0.08, 0.06, 16.0)],
+		]
+		var mat := _neon_material(cyan if i % 2 == 0 else magenta, 2.0)
+		_add_arcade_box(root, "CeilingNeon%d" % i, ceiling_specs[i][0], ceiling_specs[i][1], mat)
+		_register_neon(mat, 2.0, float(i) * 1.3, 1.1)
+
+
+func _build_arcade_cabinets() -> void:
+	var colors := [Color(0.1, 0.9, 1.0), Color(1.0, 0.15, 0.7), Color(1.0, 0.66, 0.12), Color(0.45, 0.35, 1.0)]
+	for side in [-1, 1]:
+		for i in 4:
+			var z := -6.0 + float(i) * 4.0
+			_spawn_arcade_cabinet(Vector3(8.72 * float(side), 0.0, z), float(side), colors[i])
+
+
+func _spawn_arcade_cabinet(pos: Vector3, side: float, color: Color) -> void:
+	var root: Node3D = $Lab
+	var pivot := Node3D.new()
+	pivot.name = "ArcadeCabinet_%s_%d" % ["L" if side < 0.0 else "R", int((pos.z + 9.0) * 10.0)]
+	pivot.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5 * side), pos)
+	root.add_child(pivot)
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = Color(0.08, 0.07, 0.12)
+	body_mat.metallic = 0.5
+	body_mat.roughness = 0.4
+	_add_arcade_box(pivot, "Body", Vector3(0.0, 0.98, 0.0), Vector3(0.95, 1.96, 0.7), body_mat)
+	var deck_mat := StandardMaterial3D.new()
+	deck_mat.albedo_color = color.darkened(0.55)
+	deck_mat.metallic = 0.6
+	deck_mat.roughness = 0.35
+	_add_arcade_box(pivot, "Deck", Vector3(0.0, 0.92, 0.42), Vector3(0.92, 0.12, 0.3), deck_mat)
+	var screen_mat := _neon_material(color, 2.6)
+	_add_arcade_box(pivot, "Screen", Vector3(0.0, 1.34, 0.36), Vector3(0.7, 0.48, 0.04), screen_mat)
+	_register_neon(screen_mat, 2.6, pos.z * 0.7 + side, 2.3)
+	var marquee_mat := _neon_material(color.lightened(0.25), 3.0)
+	_add_arcade_box(pivot, "Marquee", Vector3(0.0, 1.76, 0.35), Vector3(0.82, 0.16, 0.06), marquee_mat)
+	_register_neon(marquee_mat, 3.0, pos.z * 0.4 + side * 1.4, 1.9)
+	for sx in [-1, 1]:
+		var edge_mat := _neon_material(color, 2.2)
+		_add_arcade_box(pivot, "Edge%d" % ((sx + 1) / 2), Vector3(0.47 * float(sx), 1.0, 0.35), Vector3(0.03, 1.6, 0.04), edge_mat)
+		_register_neon(edge_mat, 2.2, pos.z + float(sx), 1.7)
+	var stick_mat := StandardMaterial3D.new()
+	stick_mat.albedo_color = Color(0.9, 0.15, 0.2)
+	stick_mat.metallic = 0.3
+	stick_mat.roughness = 0.4
+	_add_arcade_box(pivot, "Stick", Vector3(-0.22, 1.02, 0.42), Vector3(0.05, 0.12, 0.05), stick_mat)
+	_add_arcade_box(pivot, "StickBall", Vector3(-0.22, 1.1, 0.42), Vector3(0.09, 0.09, 0.09), stick_mat)
+	var btn_mat := StandardMaterial3D.new()
+	btn_mat.albedo_color = Color(1.0, 0.8, 0.15)
+	btn_mat.metallic = 0.2
+	btn_mat.roughness = 0.4
+	_add_arcade_box(pivot, "Button", Vector3(-0.02, 1.0, 0.44), Vector3(0.08, 0.04, 0.08), btn_mat)
+
+
+func _build_arcade_sign() -> void:
+	var root: Node3D = $Lab
+	var backing := StandardMaterial3D.new()
+	backing.albedo_color = Color(0.03, 0.02, 0.06)
+	backing.roughness = 0.5
+	_add_arcade_box(root, "SignBackdrop", Vector3(0.0, 8.3, -9.09), Vector3(8.4, 1.7, 0.05), backing)
+	var cyan := _neon_material(Color(0.15, 0.95, 1.0), 2.8)
+	_add_arcade_box(root, "SignBarTop", Vector3(0.0, 9.2, -9.05), Vector3(8.6, 0.05, 0.04), cyan)
+	_register_neon(cyan, 2.8, 0.0, 1.3)
+	var magenta := _neon_material(Color(1.0, 0.12, 0.7), 2.8)
+	_add_arcade_box(root, "SignBarBottom", Vector3(0.0, 7.4, -9.05), Vector3(8.6, 0.05, 0.04), magenta)
+	_register_neon(magenta, 2.8, 1.6, 1.3)
+	var label := Label3D.new()
+	label.name = "ArcadeSign"
+	label.text = "PORTAL SMASH"
+	label.font_size = 220
+	label.pixel_size = 0.005
+	label.modulate = Color(0.25, 1.0, 1.0)
+	label.outline_modulate = Color(1.0, 0.1, 0.65)
+	label.outline_size = 18
+	label.position = Vector3(0.0, 8.3, -8.98)
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	root.add_child(label)
+
+
+func _build_arcade_lights() -> void:
+	var specs := [
+		[Vector3(-7.3, 4.2, -6.0), Color(0.1, 0.9, 1.0)],
+		[Vector3(7.3, 4.2, -6.0), Color(1.0, 0.15, 0.7)],
+		[Vector3(-7.3, 4.2, 6.0), Color(1.0, 0.15, 0.7)],
+		[Vector3(7.3, 4.2, 6.0), Color(0.1, 0.9, 1.0)],
+	]
+	for i in specs.size():
+		var light := OmniLight3D.new()
+		light.name = "ArcadeGlow%d" % i
+		light.light_color = specs[i][1]
+		light.light_energy = 0.85
+		light.omni_range = 9.0
+		light.shadow_enabled = false
+		light.position = specs[i][0]
+		add_child(light)
+		_neon_lights.append(light)
+
+
+func _animate_arcade(delta: float) -> void:
+	_neon_time += delta
+	for entry in _neon_fx:
+		var mat = entry.get("mat")
+		if not (mat is StandardMaterial3D):
+			continue
+		var pulse: float = 0.82 + 0.18 * sin(_neon_time * float(entry["speed"]) + float(entry["phase"]))
+		(mat as StandardMaterial3D).emission_energy_multiplier = float(entry["base"]) * pulse
+	for i in _neon_lights.size():
+		var light := _neon_lights[i]
+		if is_instance_valid(light):
+			light.light_energy = 0.75 + 0.18 * sin(_neon_time * 1.4 + float(i) * 1.7)
+	if _window_mat != null:
+		_window_scroll = fmod(_window_scroll + delta * 0.03, 1.0)
+		_window_mat.uv1_offset = Vector3(_window_scroll, 0.0, 0.0)
+	if _back_cloud_mat != null:
+		_back_cloud_scroll = fmod(_back_cloud_scroll + delta * 0.035, 1.0)
+		_back_cloud_mat.uv1_offset = Vector3(_back_cloud_scroll, 0.0, 0.0)
+
+
 func _apply_wall_texture() -> void:
 	var wall_mesh: MeshInstance3D = $Lab/WallBack/WallMesh
 	var wall_mat: StandardMaterial3D = wall_mesh.get_surface_override_material(0) as StandardMaterial3D
@@ -1459,6 +1853,7 @@ func _process(delta: float) -> void:
 				var c := state.mat.albedo_color
 				state.trail.process_material.color = Color(c.r, c.g, c.b, 0.2)
 	_recover_indents(delta)
+	_animate_arcade(delta)
 
 
 func _on_cube_hit(_other: Node, cube: RigidBody3D) -> void:

@@ -255,7 +255,7 @@ func _test_throw_knocks_cubes() -> void:
 	main.launch_ball(Vector3(0.0, 4.0, 1.6), Vector3(0.0, 0.0, -35.0))
 	_check(main.ball_mode == 2, "launched ball is FLYING")
 	var settled := false
-	for i in 400:
+	for i in 900:
 		await physics_frame
 		if main.ball_mode == 0:
 			settled = true
@@ -269,7 +269,7 @@ func _test_throw_knocks_cubes() -> void:
 	_check(scattered >= 4, "knocked cubes visibly scattered (%d)" % scattered)
 	var inside := 0
 	for c in main.cubes:
-		if is_instance_valid(c) and c.global_position.y > -0.5 and c.global_position.y < 12.0 and absf(c.global_position.x) < 9.0 and absf(c.global_position.z) < 9.0:
+		if is_instance_valid(c) and c.global_position.y > -0.5 and c.global_position.y < 12.0 and absf(c.global_position.x) < MainScript.ROOM_HALF and absf(c.global_position.z) < MainScript.ROOM_HALF:
 			inside += 1
 	_check(inside == MainScript.CUBE_COUNT, "all cubes remain inside the room")
 	_check(main.ball_mode == 0, "ball respawned to REST after settling")

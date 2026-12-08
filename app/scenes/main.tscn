@@ -22,40 +22,40 @@ glow_blend_mode = 1
 glow_hdr_threshold = 0.85
 
 [sub_resource type="BoxMesh" id="floor_mesh"]
-size = Vector3(18, 0.2, 18)
+size = Vector3(36.4, 0.2, 36.4)
 
 [sub_resource type="StandardMaterial3D" id="floor_mat"]
 albedo_color = Color(0.62, 0.63, 0.65, 1)
 roughness = 0.85
 
 [sub_resource type="BoxShape3D" id="floor_shape"]
-size = Vector3(18, 0.2, 18)
+size = Vector3(36.4, 0.2, 36.4)
 
 [sub_resource type="BoxMesh" id="ceiling_mesh"]
-size = Vector3(18, 0.2, 18)
+size = Vector3(36.4, 0.2, 36.4)
 
 [sub_resource type="StandardMaterial3D" id="ceiling_mat"]
 albedo_color = Color(0.3, 0.31, 0.33, 1)
 roughness = 0.95
 
 [sub_resource type="BoxMesh" id="wall_mesh_z"]
-size = Vector3(18.4, 12, 0.2)
+size = Vector3(36.4, 12, 0.2)
 
 [sub_resource type="StandardMaterial3D" id="wall_mat"]
 albedo_color = Color(0.7, 0.71, 0.74, 1)
 roughness = 0.95
 
 [sub_resource type="BoxShape3D" id="wall_shape_z"]
-size = Vector3(18.4, 12, 0.2)
+size = Vector3(36.4, 12, 0.2)
 
 [sub_resource type="BoxMesh" id="wall_mesh_x"]
-size = Vector3(0.2, 12, 18.4)
+size = Vector3(0.2, 12, 36.4)
 
 [sub_resource type="BoxShape3D" id="wall_shape_x"]
-size = Vector3(0.2, 12, 18.4)
+size = Vector3(0.2, 12, 36.4)
 
 [sub_resource type="BoxMesh" id="top_glow_mesh_z"]
-size = Vector3(18.4, 0.12, 0.05)
+size = Vector3(36.4, 0.12, 0.05)
 
 [sub_resource type="StandardMaterial3D" id="purple_glow_mat"]
 albedo_color = Color(0.25, 0.05, 0.35, 1)
@@ -65,7 +65,7 @@ emission = Color(0.65, 0.15, 0.95, 1)
 emission_energy_multiplier = 3.0
 
 [sub_resource type="BoxMesh" id="top_glow_mesh_x"]
-size = Vector3(0.05, 0.12, 18.4)
+size = Vector3(0.05, 0.12, 36.4)
 
 [sub_resource type="BoxMesh" id="glow_mesh"]
 size = Vector3(4.6, 2.6, 0.06)
@@ -183,7 +183,7 @@ surface_material_override/0 = SubResource("ceiling_mat")
 shape = SubResource("floor_shape")
 
 [node name="WallBack" type="StaticBody3D" parent="Lab" unique_id=1012074119]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -9.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -18.1)
 
 [node name="WallMesh" type="MeshInstance3D" parent="Lab/WallBack" unique_id=1165141028]
 gi_mode = 2
@@ -194,7 +194,7 @@ surface_material_override/0 = SubResource("wall_mat")
 shape = SubResource("wall_shape_z")
 
 [node name="WallFront" type="StaticBody3D" parent="Lab" unique_id=1228379662]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 9.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 18.1)
 
 [node name="WallMesh" type="MeshInstance3D" parent="Lab/WallFront" unique_id=400047133]
 gi_mode = 2
@@ -205,7 +205,7 @@ surface_material_override/0 = SubResource("wall_mat")
 shape = SubResource("wall_shape_z")
 
 [node name="WallLeft" type="StaticBody3D" parent="Lab" unique_id=2117979496]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.1, 6, 0)
 
 [node name="WallMesh" type="MeshInstance3D" parent="Lab/WallLeft" unique_id=1681367747]
 gi_mode = 2
@@ -216,7 +216,7 @@ surface_material_override/0 = SubResource("wall_mat")
 shape = SubResource("wall_shape_x")
 
 [node name="WallRight" type="StaticBody3D" parent="Lab" unique_id=1897334798]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 6, 0)
 
 [node name="WallMesh" type="MeshInstance3D" parent="Lab/WallRight" unique_id=833299424]
 gi_mode = 2
@@ -227,61 +227,61 @@ surface_material_override/0 = SubResource("wall_mat")
 shape = SubResource("wall_shape_x")
 
 [node name="WallBackTopGlow" type="MeshInstance3D" parent="Lab" unique_id=2000000001]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.64, -9.075)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.64, -17.975)
 mesh = SubResource("top_glow_mesh_z")
 surface_material_override/0 = SubResource("purple_glow_mat")
 
 [node name="WallFrontTopGlow" type="MeshInstance3D" parent="Lab" unique_id=2000000002]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.64, 9.075)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.64, 17.975)
 mesh = SubResource("top_glow_mesh_z")
 surface_material_override/0 = SubResource("purple_glow_mat")
 
 [node name="WallLeftTopGlow" type="MeshInstance3D" parent="Lab" unique_id=2000000003]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.075, 11.64, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.975, 11.64, 0)
 mesh = SubResource("top_glow_mesh_x")
 surface_material_override/0 = SubResource("purple_glow_mat")
 
 [node name="WallRightTopGlow" type="MeshInstance3D" parent="Lab" unique_id=2000000004]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.075, 11.64, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.975, 11.64, 0)
 mesh = SubResource("top_glow_mesh_x")
 surface_material_override/0 = SubResource("purple_glow_mat")
 
 [node name="CeilingGlow0" type="OmniLight3D" parent="Lab" unique_id=2000000005]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 11.4, -8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 11.4, -17.5)
 light_color = Color(0.65, 0.15, 0.95, 1)
 light_energy = 0.85
-omni_range = 15.0
+omni_range = 22.0
 
 [node name="CeilingGlow1" type="OmniLight3D" parent="Lab" unique_id=2000000006]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 11.4, -8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 11.4, -17.5)
 light_color = Color(0.65, 0.15, 0.95, 1)
 light_energy = 0.85
-omni_range = 15.0
+omni_range = 22.0
 
 [node name="CeilingGlow2" type="OmniLight3D" parent="Lab" unique_id=2000000007]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 11.4, 8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 11.4, 17.5)
 light_color = Color(0.65, 0.15, 0.95, 1)
 light_energy = 0.85
-omni_range = 15.0
+omni_range = 22.0
 
 [node name="CeilingGlow3" type="OmniLight3D" parent="Lab" unique_id=2000000008]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 11.4, 8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 11.4, 17.5)
 light_color = Color(0.65, 0.15, 0.95, 1)
 light_energy = 0.85
-omni_range = 15.0
+omni_range = 22.0
 
 [node name="GlowPanel" type="MeshInstance3D" parent="Lab" unique_id=77432858]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -9.09)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -17.99)
 mesh = SubResource("glow_mesh")
 surface_material_override/0 = SubResource("glow_mat")
 
 [node name="TrimLeft" type="MeshInstance3D" parent="Lab" unique_id=1268462576]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 11.7, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 11.7, -5.0)
 mesh = SubResource("trim_mesh")
 surface_material_override/0 = SubResource("trim_mat")
 
 [node name="TrimRight" type="MeshInstance3D" parent="Lab" unique_id=636648385]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 11.7, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 11.7, -5.0)
 mesh = SubResource("trim_mesh")
 surface_material_override/0 = SubResource("trim_mat")
 
@@ -291,7 +291,7 @@ mesh = SubResource("pad_mesh")
 surface_material_override/0 = SubResource("pad_mat")
 
 [node name="Bench" type="StaticBody3D" parent="Lab" unique_id=1296699423]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.35, 0, -4.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.0, 0, -12.0)
 
 [node name="TopMesh" type="MeshInstance3D" parent="Lab/Bench" unique_id=1174534288]
 transform = Transform3D(0.03104648, 0, -0.99951804, 0, 1, 0, 0.99951804, 0, 0.03104648, 4.2606034, 0.9217185, 0)
@@ -313,7 +313,7 @@ transform = Transform3D(0.02510077, 0, -0.99968493, 0, 1, 0, 0.99968493, 0, 0.02
 shape = SubResource("bench_shape")
 
 [node name="Cabinet" type="StaticBody3D" parent="Lab" unique_id=1649521236]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.65, 0.9, -5.55)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.55, 0.9, -14.45)
 
 [node name="CabMesh" type="MeshInstance3D" parent="Lab/Cabinet" unique_id=1871504705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9508581, 0.04118657, -0.98052835)
@@ -325,7 +325,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9582672, 0, -1.012198)
 shape = SubResource("cab_shape")
 
 [node name="ShelfA" type="StaticBody3D" parent="Lab" unique_id=954627614]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 1.55, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.7, 1.55, -2.0)
 
 [node name="PlankMesh" type="MeshInstance3D" parent="Lab/ShelfA" unique_id=91824988]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9188747, 0, 0)
@@ -337,7 +337,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.873742, 0, 0)
 shape = SubResource("plank_shape")
 
 [node name="ShelfB" type="StaticBody3D" parent="Lab" unique_id=683478530]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 2.35, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.7, 2.35, -2.0)
 
 [node name="PlankMesh" type="MeshInstance3D" parent="Lab/ShelfB" unique_id=1781434582]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9188747, 0, 0)
@@ -349,7 +349,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9128504, 0, 0)
 shape = SubResource("plank_shape")
 
 [node name="CrateShelfA" type="StaticBody3D" parent="Lab" unique_id=1777446815]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 1.845, -0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.7, 1.845, -0.4)
 
 [node name="CrateMesh" type="MeshInstance3D" parent="Lab/CrateShelfA" unique_id=1996735807]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9188747, 0, 0)
@@ -361,7 +361,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.892459, 0, 0)
 shape = SubResource("crate_shape")
 
 [node name="CrateShelfB" type="StaticBody3D" parent="Lab" unique_id=75464768]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 2.645, -1.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.7, 2.645, -3.6)
 
 [node name="CrateMesh" type="MeshInstance3D" parent="Lab/CrateShelfB" unique_id=261165642]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9603968, 0, 0)
@@ -373,7 +373,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9188747, 0, 0)
 shape = SubResource("crate_shape")
 
 [node name="CrateFloorA" type="StaticBody3D" parent="Lab" unique_id=1786793340]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.25, 4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 0.25, 9.2)
 
 [node name="CrateMesh" type="MeshInstance3D" parent="Lab/CrateFloorA" unique_id=1288254566]
 mesh = SubResource("crate_mesh")
@@ -383,7 +383,7 @@ surface_material_override/0 = SubResource("crate_mat")
 shape = SubResource("crate_shape")
 
 [node name="CrateFloorB" type="StaticBody3D" parent="Lab" unique_id=1925353570]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0.25, 4.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0.25, 9.8)
 
 [node name="CrateMesh" type="MeshInstance3D" parent="Lab/CrateFloorB" unique_id=1810071115]
 mesh = SubResource("crate_mesh")
@@ -393,7 +393,7 @@ surface_material_override/0 = SubResource("crate_mat")
 shape = SubResource("crate_shape")
 
 [node name="CrateFloorTop" type="StaticBody3D" parent="Lab" unique_id=769721016]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.48, 0.775, 4.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.96, 0.775, 9.5)
 
 [node name="CrateMesh" type="MeshInstance3D" parent="Lab/CrateFloorTop" unique_id=940139647]
 mesh = SubResource("crate_mesh")
